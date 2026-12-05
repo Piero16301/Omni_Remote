@@ -33,6 +33,10 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -82,6 +86,14 @@ android {
         }
         getByName("debug") {
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    bundle {
+        abi {
+            // Keep native libraries in the base APK so incomplete split-APK
+            // installs or OEM backup restores cannot drop libflutter.so.
+            enableSplit = false
         }
     }
 }

@@ -11,7 +11,7 @@ dependencies:
   bloc: ^9.2.2
   country_flags: ^4.1.2
   equatable: ^3.0.0
-  expressive_kit: ^0.1.3
+  expressive_kit: ^2.0.1
   firebase_analytics: ^13.1.0
   firebase_core: ^5.2.0
   firebase_crashlytics: ^6.1.0
@@ -22,12 +22,12 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   get_it: ^9.3.0
-  go_router: ^18.1.4
+  go_router: ^18.1.5
   hive_ce: ^2.24.0
   hive_ce_flutter: ^2.6.0
   hugeicons: ^4.4.0
   intl: ^0.20.3
-  material_ui: ^1.11.1
+  material_ui: ^1.12.0
   mqtt_client: ^10.14.0
   package_info_plus: ^10.2.2
   typed_data: ^1.4.0
@@ -40,7 +40,7 @@ dev_dependencies:
     sdk: flutter
   mockito: ^5.8.1
   mocktail: ^1.0.5
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 flutter_launcher_icons:
   android: true
