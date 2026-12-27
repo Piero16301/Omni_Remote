@@ -415,5 +415,110 @@ void main() {
         await realHomeCubit.close();
       },
     );
+
+    testWidgets('resubscribes when group changes in didUpdateWidget', (
+      tester,
+    ) async {
+      var group = testGroup;
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: appCubit),
+            BlocProvider.value(value: homeCubit),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: StatefulBuilder(
+              builder: (context, setState) => Scaffold(
+                body: Column(
+                  children: [
+                    GroupCard(group: group, onEdit: () {}, onDelete: () {}),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          group = group.copyWith(id: 'g2', title: 'Kitchen');
+                        });
+                      },
+                      child: const Text('Rename group'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Rename group'));
+      await tester.pump();
+
+      final newTopic = AppVariables.buildGroupTopic(
+        groupTitle: 'Kitchen',
+        suffix: AppVariables.onlineSuffix,
+      );
+      verify(() => mockMqttClient.unsubscribe(newTopic)).called(1);
+      verify(() => mockMqttClient.subscribe(newTopic, MqttQos.atLeastOnce))
+          .called(1);
+    });
+
+    testWidgets('records error when MQTT online payload is invalid', (
+      tester,
+    ) async {
+      final crashService = _MockCrashService();
+      when(
+        () => crashService.recordError(
+          any<Object>(),
+          any<StackTrace?>(),
+          reason: any<Object?>(named: 'reason'),
+        ),
+      ).thenReturn(null);
+      getIt.registerSingleton<CrashService>(crashService);
+
+      await tester.pumpWidget(buildSubject());
+
+      final onlineTopic = AppVariables.buildGroupTopic(
+        groupTitle: testGroup.title,
+        suffix: AppVariables.onlineSuffix,
+      );
+
+      // Invalid payload type triggers the catch block
+      messageController.add([
+        MqttReceivedMessage<MqttMessage>(onlineTopic, MqttMessage()),
+      ]);
+      await tester.pump();
+
+      verify(
+        () => crashService.recordError(
+          any<Object>(),
+          any<StackTrace?>(),
+          reason: 'Failed to parse MQTT group online payload',
+        ),
+      ).called(1);
+    });
+
+    testWidgets('sets offline when AppCubit transitions to disconnected', (
+      tester,
+    ) async {
+      final statusController = StreamController<AppState>.broadcast();
+      whenListen(
+        appCubit,
+        statusController.stream,
+        initialState: const AppState(
+          brokerConnectionStatus: BrokerConnectionStatus.connected,
+        ),
+      );
+
+      await tester.pumpWidget(buildSubject());
+      statusController.add(const AppState());
+      await tester.pump();
+
+      final icons = tester.widgetList<HugeIcon>(find.byType(HugeIcon)).toList();
+      expect(icons.map((i) => i.color), contains(Colors.red));
+
+      await statusController.close();
+    });
   });
 }
+
+class _MockCrashService extends Mock implements CrashService;

@@ -110,6 +110,10 @@ class ConnectionView extends StatelessWidget {
                         if (value == null || value.trim().isEmpty) {
                           return l10n.connectionFieldErrorEmpty;
                         }
+                        final port = int.tryParse(value.trim());
+                        if (port == null || port < 1 || port > 65535) {
+                          return l10n.connectionPortErrorInvalid;
+                        }
                         return null;
                       },
                     ),

@@ -150,8 +150,52 @@ void main() {
     );
 
     testWidgets(
-      'inits safely when initial number value is out of bounds',
-      (tester) async {},
+      'updates state on didUpdateWidget when range or divisions change',
+      (tester) async {
+        var rangeMax = 10.0;
+        var divisions = 5;
+
+        await tester.pumpApp(
+          StatefulBuilder(
+            builder: (context, setState) {
+              return Scaffold(
+                body: Column(
+                  children: [
+                    DevicePreviewTile(
+                      title: 'Dimmer',
+                      subtitle: 'Sub',
+                      iconName: 'lightbulb',
+                      tileType: DeviceTileType.number,
+                      rangeMin: 0,
+                      rangeMax: rangeMax,
+                      divisions: divisions,
+                      interval: 1,
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          rangeMax = 20.0;
+                          divisions = 10;
+                        });
+                      },
+                      child: const Text('Update range'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+
+        await tester.tap(find.text('Update range'));
+        await tester.pumpAndSettle();
+
+        final slider = tester.widget<ExpressiveSlider>(
+          find.byType(ExpressiveSlider),
+        );
+        expect(slider.max, 20.0);
+        expect(slider.divisions, 10);
+      },
     );
   });
 }
