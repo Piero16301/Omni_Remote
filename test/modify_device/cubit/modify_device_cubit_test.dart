@@ -311,6 +311,8 @@ void main() {
 
       expect(cubit.state.saveStatus, ModifyDeviceStatus.failure);
       expect(cubit.state.modifyDeviceError, ModifyDeviceError.unknown);
+      cubit.resetSaveStatus();
+      expect(cubit.state.saveStatus, ModifyDeviceStatus.initial);
       unawaited(cubit.close());
     });
   });

@@ -113,6 +113,58 @@ void main() {
     );
 
     blocTest<HomeCubit, HomeState>(
+      'deleteGroup fails when group not found',
+      build: () {
+        when(() => mockLocalStorageService.deleteGroup(groupId: 'grp_01'))
+            .thenThrow(Exception('GROUP_NOT_FOUND'));
+        return cubit;
+      },
+      act: (cubit) => cubit.deleteGroup(
+        GroupModel(id: 'grp_01', title: '', subtitle: '', icon: ''),
+      ),
+      expect: () => [
+        isA<HomeState>().having(
+          (s) => s.deleteGroupStatus,
+          'loading',
+          HomeStatus.loading,
+        ),
+        isA<HomeState>()
+            .having((s) => s.deleteGroupStatus, 'failure', HomeStatus.failure)
+            .having(
+              (s) => s.groupDeleteError,
+              'error',
+              GroupDeleteError.groupNotFound,
+            ),
+      ],
+    );
+
+    blocTest<HomeCubit, HomeState>(
+      'deleteGroup fails with unknown error',
+      build: () {
+        when(() => mockLocalStorageService.deleteGroup(groupId: 'grp_01'))
+            .thenThrow(Exception('BOOM'));
+        return cubit;
+      },
+      act: (cubit) => cubit.deleteGroup(
+        GroupModel(id: 'grp_01', title: '', subtitle: '', icon: ''),
+      ),
+      expect: () => [
+        isA<HomeState>().having(
+          (s) => s.deleteGroupStatus,
+          'loading',
+          HomeStatus.loading,
+        ),
+        isA<HomeState>()
+            .having((s) => s.deleteGroupStatus, 'failure', HomeStatus.failure)
+            .having(
+              (s) => s.groupDeleteError,
+              'error',
+              GroupDeleteError.unknown,
+            ),
+      ],
+    );
+
+    blocTest<HomeCubit, HomeState>(
       'deleteDevice success emits loading then success',
       build: () {
         when(() => mockLocalStorageService.deleteDevice(deviceId: 'dev_01'))
@@ -172,6 +224,39 @@ void main() {
               (s) => s.deviceDeleteError,
               'error',
               DeviceDeleteError.deviceNotFound,
+            ),
+      ],
+    );
+
+    blocTest<HomeCubit, HomeState>(
+      'deleteDevice fails with unknown error',
+      build: () {
+        when(() => mockLocalStorageService.deleteDevice(deviceId: 'dev_01'))
+            .thenThrow(Exception('BOOM'));
+        return cubit;
+      },
+      act: (cubit) => cubit.deleteDevice(
+        DeviceModel(
+          id: 'dev_01',
+          title: '',
+          subtitle: '',
+          icon: '',
+          tileType: DeviceTileType.number,
+          groupId: '',
+        ),
+      ),
+      expect: () => [
+        isA<HomeState>().having(
+          (s) => s.deleteDeviceStatus,
+          'loading',
+          HomeStatus.loading,
+        ),
+        isA<HomeState>()
+            .having((s) => s.deleteDeviceStatus, 'failure', HomeStatus.failure)
+            .having(
+              (s) => s.deviceDeleteError,
+              'error',
+              DeviceDeleteError.unknown,
             ),
       ],
     );

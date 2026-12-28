@@ -135,5 +135,75 @@ void main() {
         () => connectionCubit.disconnectBroker(context: any(named: 'context')),
       ).called(1);
     });
+
+    testWidgets('validates port range on input', (tester) async {
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+
+      final portField = find.byType(ExpressiveTextFormField).at(1);
+
+      for (final invalidPort in ['71883', '0', 'abc']) {
+        await tester.enterText(portField, invalidPort);
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid port (1–65535)'), findsOneWidget);
+      }
+
+      for (final validPort in ['1883', '65535']) {
+        await tester.enterText(portField, validPort);
+        await tester.pumpAndSettle();
+        expect(find.text('Enter a valid port (1–65535)'), findsNothing);
+      }
+    });
+
+    testWidgets('shows connecting and disconnecting statuses', (tester) async {
+      when(() => appCubit.state).thenReturn(
+        const AppState(
+          brokerConnectionStatus: BrokerConnectionStatus.connecting,
+        ),
+      );
+      await tester.pumpWidget(buildSubject());
+      await tester.pump();
+      expect(find.text('Connecting...'), findsOneWidget);
+
+      when(() => appCubit.state).thenReturn(
+        const AppState(
+          brokerConnectionStatus: BrokerConnectionStatus.disconnecting,
+        ),
+      );
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          key: const ValueKey('disconnecting'),
+          providers: [
+            BlocProvider.value(value: appCubit),
+            BlocProvider.value(value: connectionCubit),
+          ],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: ConnectionView(),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Disconnecting...'), findsOneWidget);
+    });
+
+    testWidgets('validates empty URL, port, username, and password fields', (
+      tester,
+    ) async {
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(ExpressiveTextFormField);
+      await tester.enterText(fields.at(0), '');
+      await tester.enterText(fields.at(1), '');
+      await tester.enterText(fields.at(2), 'a');
+      await tester.enterText(fields.at(2), '');
+      await tester.enterText(fields.at(3), 'a');
+      await tester.enterText(fields.at(3), '');
+      await tester.pumpAndSettle();
+
+      expect(find.text('This field cannot be empty'), findsNWidgets(4));
+    });
   });
 }

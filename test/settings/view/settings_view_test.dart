@@ -166,5 +166,21 @@ void main() {
         ).called(1);
       },
     );
+
+    testWidgets('falls back to fontFamily string when not in availableFonts', (
+      tester,
+    ) async {
+      final controller = Stream<AppState>.fromIterable([
+        const AppState(fontFamily: 'CustomFont'),
+      ]);
+      when(() => appCubit.stream).thenAnswer((_) => controller);
+      when(() => appCubit.state)
+          .thenReturn(const AppState(fontFamily: 'CustomFont'));
+
+      await tester.pumpWidget(buildSubject());
+      await tester.pumpAndSettle();
+
+      expect(find.text('CustomFont'), findsOneWidget);
+    });
   });
 }

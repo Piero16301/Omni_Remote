@@ -201,6 +201,9 @@ class ServerMqttRepository implements MqttRepository {
        _crashService = crashService ?? getIt<CrashService>(),
        _clientFactory = clientFactory ?? createMqttClient;
 
+  static const int _minPort = 1;
+  static const int _maxPort = 65535;
+
   final LocalStorageService _localStorage;
   final CrashService _crashService;
   final MqttClient Function(String host, String clientId, int port)
@@ -249,11 +252,25 @@ class ServerMqttRepository implements MqttRepository {
         return;
       }
 
+      final trimmedUrl = brokerUrl.trim();
+      final port = int.tryParse(brokerPort.trim());
+      if (trimmedUrl.isEmpty ||
+          port == null ||
+          port < _minPort ||
+          port > _maxPort) {
+        _crashService.log(
+          'Invalid MQTT broker configuration: port=$brokerPort',
+        );
+        if (!_connectionStatusController.isClosed) {
+          _connectionStatusController.add(BrokerConnectionStatus.disconnected);
+        }
+        return;
+      }
+
       if (_mqttClient == null) {
         const uuid = Uuid();
-        final port = int.parse(brokerPort);
 
-        _mqttClient = _clientFactory(brokerUrl, uuid.v4(), port);
+        _mqttClient = _clientFactory(trimmedUrl, uuid.v4(), port);
         configureMqttClientTls(_mqttClient!, port);
       }
 
@@ -320,7 +337,7 @@ class ServerMqttRepository implements MqttRepository {
         _connectionStatusController.add(BrokerConnectionStatus.disconnected);
         _mqttClient?.disconnect();
       }
-    } on Exception catch (e, stackTrace) {
+    } on Object catch (e, stackTrace) {
       _crashService.recordError(
         e,
         stackTrace,

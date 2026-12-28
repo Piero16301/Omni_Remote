@@ -64,6 +64,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(StackTrace.current);
+    registerFallbackValue(ArgumentError());
   });
 
   setUp(() async {
@@ -119,6 +120,71 @@ void main() {
       final repoWithoutClient = ServerMqttRepository();
       await repoWithoutClient.initializeMqttClient();
       expect(repoWithoutClient.mqttClient, isNull);
+    });
+
+    for (final invalidPort in ['71883', '0', 'abc']) {
+      test(
+        'initializeMqttClient handles invalid port "$invalidPort" safely',
+        () async {
+          when(() => localStorageService.getBrokerUrl())
+              .thenReturn('broker.example.com');
+          when(() => localStorageService.getBrokerPort())
+              .thenReturn(invalidPort);
+          when(() => localStorageService.getBrokerUsername())
+              .thenReturn('user');
+          when(() => localStorageService.getBrokerPassword())
+              .thenReturn('pass');
+          when(() => crashService.log(any<String>())).thenReturn(null);
+
+          final repoWithoutClient = ServerMqttRepository();
+          final expectation = expectLater(
+            repoWithoutClient.connectionStatusStream,
+            emits(BrokerConnectionStatus.disconnected),
+          );
+
+          await repoWithoutClient.initializeMqttClient();
+
+          await expectation;
+          expect(repoWithoutClient.mqttClient, isNull);
+          verify(
+            () => crashService.log(
+              'Invalid MQTT broker configuration: port=$invalidPort',
+            ),
+          ).called(1);
+          repoWithoutClient.dispose();
+        },
+      );
+    }
+
+    test('connectMqtt handles ArgumentError from client', () async {
+      when(() => localStorageService.getBrokerUsername()).thenReturn('user');
+      when(() => localStorageService.getBrokerPassword()).thenReturn('pass');
+      when(() => mqttClient.connect(any<String?>(), any<String?>()))
+          .thenThrow(ArgumentError('Invalid port 71883'));
+      when(
+        () => crashService.recordError(
+          any<Object>(),
+          any<StackTrace?>(),
+          reason: any<String?>(named: 'reason'),
+        ),
+      ).thenAnswer((_) async {});
+
+      final expectation = expectLater(
+        repository.connectionStatusStream,
+        emitsThrough(BrokerConnectionStatus.disconnected),
+      );
+
+      await repository.connectMqtt();
+
+      await expectation;
+      verify(
+        () => crashService.recordError(
+          any<ArgumentError>(),
+          any<StackTrace?>(),
+          reason: 'MQTT Connection failed',
+        ),
+      ).called(1);
+      verify(() => mqttClient.disconnect()).called(1);
     });
 
     test('initializeMqttClient uses injected client and connects', () async {
@@ -454,5 +520,30 @@ void main() {
     test('messageStream is accessible', () {
       expect(mockRepo.messageStream, isNotNull);
     });
+
+    test(
+      'subscribing to unknown online topic emits 1 and unsubscribe works',
+      () async {
+        await mockRepo.connectMqtt();
+
+        final messagesFuture = mockRepo.messageStream.first;
+        mockRepo.mqttClient!.subscribe(
+          'kitchen/${AppVariables.onlineSuffix}',
+          MqttQos.atLeastOnce,
+        );
+
+        final batch = await messagesFuture;
+        expect(batch.first.topic, 'kitchen/${AppVariables.onlineSuffix}');
+        final payload = batch.first.payload as MqttPublishMessage;
+        expect(
+          MqttPublishPayload.bytesToStringAsString(payload.payload.message),
+          '1',
+        );
+
+        mockRepo.mqttClient!.unsubscribe(
+          'kitchen/${AppVariables.onlineSuffix}',
+        );
+      },
+    );
   });
 }

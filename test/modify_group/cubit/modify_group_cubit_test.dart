@@ -229,6 +229,8 @@ void main() {
 
       expect(cubit.state.saveStatus, ModifyGroupStatus.failure);
       expect(cubit.state.modifyGroupError, ModifyGroupError.unknown);
+      cubit.resetSaveStatus();
+      expect(cubit.state.saveStatus, ModifyGroupStatus.initial);
       unawaited(cubit.close());
     });
   });

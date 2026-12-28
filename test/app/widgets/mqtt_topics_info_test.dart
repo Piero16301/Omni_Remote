@@ -140,5 +140,29 @@ void main() {
 
       expect(find.byType(SnackBar), findsOneWidget);
     });
+
+    testWidgets('copies device status and command topics on tap', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildSubject(
+          topicInfoType: TopicInfoType.device,
+          groupTitle: 'Living Room',
+          deviceTitle: 'Light',
+          deviceTileType: DeviceTileType.boolean,
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      final buttons = find.byType(ExpressiveIconButton);
+      await tester.tap(buttons.at(0));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+
+      await tester.tap(buttons.at(1));
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+    });
   });
 }

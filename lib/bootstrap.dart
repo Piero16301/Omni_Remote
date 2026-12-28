@@ -27,6 +27,22 @@ class AppBlocObserver extends BlocObserver {
   }
 }
 
+@visibleForTesting
+bool handlePlatformError(Object error, StackTrace stack) {
+  log(error.toString(), stackTrace: stack);
+  if (isSocketException(error)) {
+    getIt<CrashService>().log('Transient SocketException: $error');
+    return true;
+  }
+  getIt<CrashService>().recordError(
+    error,
+    stack,
+    reason: 'PlatformDispatcher Error',
+    fatal: true,
+  );
+  return true;
+}
+
 Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
   FlutterError.onError = (details) {
     log(details.exceptionAsString(), stackTrace: details.stack);
@@ -38,16 +54,7 @@ Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
     );
   };
 
-  PlatformDispatcher.instance.onError = (error, stack) {
-    log(error.toString(), stackTrace: stack);
-    getIt<CrashService>().recordError(
-      error,
-      stack,
-      reason: 'PlatformDispatcher Error',
-      fatal: true,
-    );
-    return true;
-  };
+  PlatformDispatcher.instance.onError = handlePlatformError;
 
   Bloc.observer = const AppBlocObserver();
 

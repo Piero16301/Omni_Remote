@@ -315,6 +315,8 @@
     "@connectionDisconnectButton": {},
     "connectionFieldErrorEmpty": "Questo campo non può essere vuoto",
     "@connectionFieldErrorEmpty": {},
+    "connectionPortErrorInvalid": "Inserisci una porta valida (1–65535)",
+    "@connectionPortErrorInvalid": {},
     "connectionStatusConnected": "Connesso",
     "@connectionStatusConnected": {},
     "connectionStatusDisconnected": "Disconnesso",
